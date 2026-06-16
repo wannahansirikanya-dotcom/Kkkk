@@ -5,12 +5,11 @@ html = r'''<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>คีย์หวยรัฐบาล</title>
+<title>คีย์หวยรัฐบาล - แก้คำนวณราคา</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,Tahoma,sans-serif;background:linear-gradient(90deg,#5f1005,#b85f1e,#5f1005)}
 button,input{font-family:inherit}
-button{cursor:pointer}
 .app{max-width:500px;margin:0 auto;min-height:100vh;background:#fff;display:flex}
 .side{width:135px;background:#20252d;color:#fff;padding:8px 6px;overflow:auto}
 .sideBtn{width:100%;border:0;border-radius:8px;padding:9px 3px;margin-bottom:8px;color:#fff;font-weight:900}
@@ -21,12 +20,12 @@ button{cursor:pointer}
 .groupTitle{display:inline-block;background:#1679f2;color:#fff;border-radius:8px;padding:7px 10px;font-size:15px;font-weight:900;margin-bottom:8px}
 .betRow{display:grid;grid-template-columns:24px 1fr 24px;align-items:center;gap:4px;margin:9px 0;font-size:23px;color:#fff}
 .betRow .num{font-size:26px}
+.betRow .amt{font-size:12px;color:#ffe176}
 .betRow button{background:transparent;border:0;color:#fff;font-size:30px;padding:0}
 .main{flex:1;padding:10px;overflow:auto}
 .name{width:100%;border:2px solid #c91f2e;border-radius:8px;padding:11px;text-align:center;font-size:17px;font-weight:900;margin-bottom:8px}
 .head{width:100%;border:0;border-radius:10px;background:linear-gradient(#f13d4a,#ca202c);color:#fff8d9;padding:13px;font-size:22px;font-weight:900;margin-bottom:9px}
 .mode{width:100%;border:2px solid #c91f2e;background:#fff;color:#c91f2e;border-radius:8px;padding:12px;font-size:20px;font-weight:900;margin-bottom:10px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
-.mode:active{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .type{border:0;border-radius:8px;min-height:50px;color:white;font-size:17px;font-weight:900;display:flex;justify-content:space-between;align-items:center;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.25)}
 .type span{align-self:stretch;min-width:46px;background:#fff;color:inherit;display:flex;align-items:center;justify-content:center}
@@ -41,7 +40,6 @@ button{cursor:pointer}
 .digit{width:50px;height:58px;border:2px solid #df3145;background:#fff;font-size:29px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
 .keypad button{border:2px solid #d52a38;background:#fff;color:#d52a38;border-radius:9px;font-size:20px;font-weight:900;padding:14px 0;box-shadow:0 3px 0 rgba(0,0,0,.18)}
-.keypad button:active{transform:translateY(3px);box-shadow:inset 0 3px 8px rgba(0,0,0,.22)}
 .action{width:100%;border:0;border-radius:9px;background:#df3145;color:#fff;padding:13px;margin-top:10px;font-size:20px;font-weight:900}
 .summary{background:#20252d;color:#fff;border-radius:8px;padding:11px;margin-top:12px;line-height:1.8}
 .profit{color:#38d96f;font-weight:900}.loss{color:#ff5252;font-weight:900}
@@ -76,7 +74,7 @@ button{cursor:pointer}
     <button class="sideBtn price" id="openPriceSide">✎ ใส่ราคา</button>
     <button class="sideBtn check" id="openCheck">ตรวจผล</button>
     <button class="sideBtn view" id="openSlips">ดูโพย</button>
-
+    <button class="sideBtn" id="clearStorage" style="background:#555">ล้างข้อมูลเก่า</button>
     <div class="sideTitle">รายการแทง</div>
     <div class="badge"><span id="sideCount">0</span> รายการ</div>
     <div id="leftList"></div>
@@ -185,10 +183,10 @@ button{cursor:pointer}
 
 <script>
 (() => {
-  const K_BETS="lotto_new_bets_v1";
-  const K_SLIPS="lotto_new_slips_v1";
-  const K_NAME="lotto_new_name_v1";
-  const K_LAST="lotto_new_result_v1";
+  const K_BETS="lotto_fixed_price_bets_v2";
+  const K_SLIPS="lotto_fixed_price_slips_v2";
+  const K_NAME="lotto_fixed_price_name_v2";
+  const K_LAST="lotto_fixed_price_result_v2";
 
   let selected = [];
   let number = "";
@@ -213,36 +211,19 @@ button{cursor:pointer}
 
   document.querySelectorAll(".type").forEach(btn => {
     btn.onclick = () => {
-      const item = {
-        type: btn.dataset.type,
-        pay: Number(btn.dataset.pay),
-        digits: Number(btn.dataset.digits)
-      };
-
+      const item = { type: btn.dataset.type, pay: Number(btn.dataset.pay), digits: Number(btn.dataset.digits) };
       const idx = selected.findIndex(x => x.type === item.type);
-      if(idx >= 0){
-        selected.splice(idx,1);
-        btn.classList.remove("selected");
-      }else{
-        selected.push(item);
-        btn.classList.add("selected");
-      }
-
+      if(idx >= 0){ selected.splice(idx,1); btn.classList.remove("selected"); }
+      else{ selected.push(item); btn.classList.add("selected"); }
       number = "";
       renderSelected();
       renderDigits();
     };
   });
 
-  document.querySelectorAll("[data-num]").forEach(btn => {
-    btn.onclick = () => pressNum(btn.dataset.num);
-  });
+  document.querySelectorAll("[data-num]").forEach(btn => btn.onclick = () => pressNum(btn.dataset.num));
 
-  $("backBtn").onclick = () => {
-    number = number.slice(0,-1);
-    renderDigits();
-  };
-
+  $("backBtn").onclick = () => { number = number.slice(0,-1); renderDigits(); };
   $("randomBtn").onclick = () => {
     if(!selected.length) return alert("เลือกเมนูก่อน");
     number = Array.from({length:maxDigits()}, () => Math.floor(Math.random()*10)).join("");
@@ -267,9 +248,22 @@ button{cursor:pointer}
   $("clearBtn").onclick = clearCurrent;
   $("sendBtn").onclick = sendSlip;
 
+  $("clearStorage").onclick = () => {
+    if(confirm("ล้างข้อมูลทั้งหมดในเครื่อง?")){
+      localStorage.removeItem(K_BETS);
+      localStorage.removeItem(K_SLIPS);
+      localStorage.removeItem(K_NAME);
+      localStorage.removeItem(K_LAST);
+      bets = [];
+      slips = [];
+      lastResult = {sale:0,payout:0,profit:0};
+      name.value = "";
+      render();
+    }
+  };
+
   topAmount.onfocus = () => amountFocus = "top";
   bottomAmount.onfocus = () => amountFocus = "bottom";
-
   document.querySelectorAll("[data-amt]").forEach(btn => {
     btn.onclick = () => {
       if(amountFocus === "bottom") bottomAmount.value = btn.dataset.amt;
@@ -303,15 +297,12 @@ button{cursor:pointer}
 
   function renderDigits(){
     const len = selected.length ? maxDigits() : 2;
-    $("digitBoxes").innerHTML = Array.from({length:len}, (_,i) =>
-      `<div class="digit">${number[i] || ""}</div>`
-    ).join("");
+    $("digitBoxes").innerHTML = Array.from({length:len}, (_,i) => `<div class="digit">${number[i] || ""}</div>`).join("");
   }
 
   function openPrice(){
     if(!selected.length) return alert("เลือกเมนูก่อน");
     if(number.length < minDigits()) return alert("กดเลขให้ครบก่อน");
-
     $("modalNumber").textContent = number;
     topAmount.value = "";
     bottomAmount.value = "";
@@ -327,37 +318,25 @@ button{cursor:pointer}
   function perms(str){
     if(!str) return [];
     if(str.length <= 1) return [str];
-
     const out = [];
     for(let i=0; i<str.length; i++){
       const rest = str.slice(0,i) + str.slice(i+1);
       perms(rest).forEach(p => out.push(str[i] + p));
     }
-
     return [...new Set(out)];
   }
 
   function addOrMerge(type, pay, num, amount){
     const found = bets.find(b => b.type === type && b.number === num && b.pay === pay);
     if(found) found.amount += amount;
-    else bets.push({
-      id: String(Date.now()+Math.random()),
-      type,
-      pay,
-      number:num,
-      amount,
-      payout:0,
-      win:false
-    });
+    else bets.push({ id:String(Date.now()+Math.random()), type, pay, number:num, amount, payout:0, win:false });
   }
 
   function addPrice(){
     const top = Number(topAmount.value || 0);
     const bottom = Number(bottomAmount.value || 0);
 
-    if(top <= 0 && bottom <= 0){
-      return alert("ใส่ยอดบนหรือล่างก่อน");
-    }
+    if(top <= 0 && bottom <= 0) return alert("ใส่ยอดบนหรือล่างก่อน");
 
     const pending = {};
 
@@ -372,13 +351,8 @@ button{cursor:pointer}
       const n = sel.digits === 2 ? number.slice(-2) : number.slice(0,3);
       if(n.length < sel.digits) return;
 
-      if(sel.type === "2ตัวบน"){
-        if(top > 0) addPending("สองตัวบน",70,n,top);
-      }
-
-      if(sel.type === "2ตัวล่าง"){
-        if(bottom > 0) addPending("สองตัวล่าง",70,n,bottom);
-      }
+      if(sel.type === "2ตัวบน" && top > 0) addPending("สองตัวบน",70,n,top);
+      if(sel.type === "2ตัวล่าง" && bottom > 0) addPending("สองตัวล่าง",70,n,bottom);
 
       if(sel.type === "2ตัวกลับ"){
         perms(n).forEach(x => {
@@ -387,13 +361,8 @@ button{cursor:pointer}
         });
       }
 
-      if(sel.type === "3ตัวบน"){
-        if(top > 0) addPending("สามตัวบน",450,n,top);
-      }
-
-      if(sel.type === "3ตัวโต๊ด"){
-        if(top > 0) addPending("สามตัวโต๊ด",100,n,top);
-      }
+      if(sel.type === "3ตัวบน" && top > 0) addPending("สามตัวบน",450,n,top);
+      if(sel.type === "3ตัวโต๊ด" && top > 0) addPending("สามตัวโต๊ด",100,n,top);
 
       if(sel.type === "6กลับ"){
         perms(n).forEach(x => {
@@ -404,7 +373,7 @@ button{cursor:pointer}
     });
 
     Object.values(pending).forEach(item => {
-      addOrMerge(item.type,item.pay,item.number,item.amount);
+      addOrMerge(item.type, item.pay, item.number, item.amount);
     });
 
     number = "";
@@ -427,23 +396,13 @@ button{cursor:pointer}
 
   function sendSlip(){
     if(!bets.length) return alert("ยังไม่มีรายการในโพย");
-
     const no = slips.length + 1;
     const slipName = name.value.trim() || `โพยที่ ${no}`;
     const total = totalSale();
-
-    slips.push({
-      no,
-      name: slipName,
-      total,
-      date: new Date().toLocaleString("th-TH"),
-      items: JSON.parse(JSON.stringify(bets))
-    });
-
+    slips.push({ no, name:slipName, total, date:new Date().toLocaleString("th-TH"), items:JSON.parse(JSON.stringify(bets)) });
     bets = [];
     localStorage.setItem(K_SLIPS, JSON.stringify(slips));
     save();
-
     alert(`ส่งโพยที่ ${no} แล้ว\\nชื่อโพย: ${slipName}`);
   }
 
@@ -455,7 +414,6 @@ button{cursor:pointer}
   function checkResult(){
     const result3 = $("result3").value.trim();
     const bottom2 = $("result2bottom").value.trim();
-
     if(result3.length !== 3) return alert("ใส่ 3 ตัวบนให้ครบ");
     if(bottom2.length !== 2) return alert("ใส่ 2 ตัวล่างให้ครบ");
 
@@ -467,7 +425,6 @@ button{cursor:pointer}
     bets.forEach(b => {
       sale += Number(b.amount);
       let win = false;
-
       if(b.type === "สามตัวบน" && b.number === result3) win = true;
       if(b.type === "สามตัวโต๊ด" && perms(result3).includes(b.number)) win = true;
       if(b.type === "สองตัวบน" && b.number === top2) win = true;
@@ -478,41 +435,25 @@ button{cursor:pointer}
       b.win = win;
       b.payout = win ? Number(b.amount) * Number(b.pay) : 0;
       payout += b.payout;
-
       rows.push({...b});
     });
 
-    lastResult = {
-      sale,
-      payout,
-      profit: sale - payout,
-      result3,
-      bottom2,
-      date: new Date().toLocaleString("th-TH")
-    };
-
+    lastResult = { sale, payout, profit:sale-payout, result3, bottom2, date:new Date().toLocaleString("th-TH") };
     localStorage.setItem(K_LAST, JSON.stringify(lastResult));
     save();
     renderCheck(rows);
   }
 
   function renderCheck(rows){
-    const sale = lastResult.sale || 0;
-    const payout = lastResult.payout || 0;
+    const sale = Number(lastResult.sale || 0);
+    const payout = Number(lastResult.payout || 0);
     const profit = sale - payout;
-
     $("checkSale").textContent = sale.toLocaleString();
     $("checkPayout").textContent = payout.toLocaleString();
     $("checkProfit").textContent = profit.toLocaleString();
     $("checkProfit").className = profit >= 0 ? "profit" : "loss";
-
     $("winnerList").innerHTML = rows
-      ? rows.map(b => `
-        <div style="padding:7px;border-bottom:1px solid #eee" class="${b.win ? 'win' : 'lose'}">
-          ${b.type} ${b.number} แทง ${Number(b.amount).toLocaleString()}
-          ${b.win ? `ถูก จ่าย ${Number(b.payout).toLocaleString()}` : "ไม่ถูก"}
-        </div>
-      `).join("")
+      ? rows.map(b => `<div style="padding:7px;border-bottom:1px solid #eee" class="${b.win ? 'win' : 'lose'}">${b.type} ${b.number} แทง ${Number(b.amount).toLocaleString()} ${b.win ? `ถูก จ่าย ${Number(b.payout).toLocaleString()}` : "ไม่ถูก"}</div>`).join("")
       : "กดตรวจผลเพื่อดูรายการ";
   }
 
@@ -524,17 +465,7 @@ button{cursor:pointer}
   window.viewSlip = no => {
     const s = slips.find(x => x.no === no);
     if(!s) return;
-
-    $("slipDetail").innerHTML = `
-      <h3>โพยที่ ${s.no} ${s.name}</h3>
-      <div>${s.date}</div>
-      <b>ยอดรวม ${Number(s.total).toLocaleString()} บาท</b>
-      ${s.items.map((b,i) => `
-        <div style="padding:6px;border-bottom:1px solid #eee">
-          ${i+1}. ${b.type} ${b.number} = ${Number(b.amount).toLocaleString()}
-        </div>
-      `).join("")}
-    `;
+    $("slipDetail").innerHTML = `<h3>โพยที่ ${s.no} ${s.name}</h3><div>${s.date}</div><b>ยอดรวม ${Number(s.total).toLocaleString()} บาท</b>${s.items.map((b,i) => `<div style="padding:6px;border-bottom:1px solid #eee">${i+1}. ${b.type} ${b.number} = ${Number(b.amount).toLocaleString()}</div>`).join("")}`;
   };
 
   window.deleteSlip = no => {
@@ -549,19 +480,7 @@ button{cursor:pointer}
 
   function renderSlipsModal(){
     $("slipsList").innerHTML = slips.length
-      ? slips.slice().reverse().map(s => `
-        <div class="slipItem">
-          <div>
-            <b>โพยที่ ${s.no}</b> ${s.name}<br>
-            ${s.date}<br>
-            ${s.items.length} รายการ / ${Number(s.total).toLocaleString()} บาท
-          </div>
-          <div>
-            <button style="background:#1679f2" onclick="viewSlip(${s.no})">ดู</button>
-            <button onclick="deleteSlip(${s.no})">ลบ</button>
-          </div>
-        </div>
-      `).join("")
+      ? slips.slice().reverse().map(s => `<div class="slipItem"><div><b>โพยที่ ${s.no}</b> ${s.name}<br>${s.date}<br>${s.items.length} รายการ / ${Number(s.total).toLocaleString()} บาท</div><div><button style="background:#1679f2" onclick="viewSlip(${s.no})">ดู</button><button onclick="deleteSlip(${s.no})">ลบ</button></div></div>`).join("")
       : "ยังไม่มีโพยที่ส่ง";
   }
 
@@ -582,31 +501,23 @@ button{cursor:pointer}
       groups[b.type].push(b);
     });
 
-    $("leftList").innerHTML = Object.keys(groups)
-      .sort((a,b) => order(a)-order(b))
-      .map(type => `
-        <div class="group">
-          <div class="groupTitle">${type}</div>
-          ${groups[type].map((b,i) => `
-            <div class="betRow">
-              <div>${i+1}.</div>
-              <div class="num">${b.number}</div>
-              <button onclick="deleteBetByGroup('${b.type}','${b.number}')">×</button>
-            </div>
-          `).join("")}
-        </div>
-      `).join("") || `<div style="color:#ddd;font-size:12px;margin-top:12px">ยังไม่มีรายการ</div>`;
+    $("leftList").innerHTML = Object.keys(groups).sort((a,b) => order(a)-order(b)).map(type => `
+      <div class="group">
+        <div class="groupTitle">${type}</div>
+        ${groups[type].map((b,i) => `
+          <div class="betRow">
+            <div>${i+1}.</div>
+            <div class="num">${b.number}<div class="amt">${Number(b.amount).toLocaleString()} บ.</div></div>
+            <button onclick="deleteBetByGroup('${b.type}','${b.number}')">×</button>
+          </div>
+        `).join("")}
+      </div>
+    `).join("") || `<div style="color:#ddd;font-size:12px;margin-top:12px">ยังไม่มีรายการ</div>`;
   }
 
   function renderSaved(){
     $("savedList").innerHTML = slips.length
-      ? slips.slice().reverse().slice(0,5).map(s => `
-        <div style="border-top:1px solid #ddd;padding:6px 0">
-          <b>โพยที่ ${s.no}</b> ${s.name}<br>
-          ${s.date}<br>
-          ${s.items.length} รายการ / ${Number(s.total).toLocaleString()} บาท
-        </div>
-      `).join("")
+      ? slips.slice().reverse().slice(0,5).map(s => `<div style="border-top:1px solid #ddd;padding:6px 0"><b>โพยที่ ${s.no}</b> ${s.name}<br>${s.date}<br>${s.items.length} รายการ / ${Number(s.total).toLocaleString()} บาท</div>`).join("")
       : "ยังไม่มีโพยที่ส่ง";
   }
 
@@ -617,19 +528,16 @@ button{cursor:pointer}
 
   function render(){
     const sale = totalSale();
-
     $("sideCount").textContent = bets.length;
     $("count").textContent = bets.length;
     $("sale").textContent = sale.toLocaleString();
     $("sideSale").textContent = sale.toLocaleString();
     $("slipNo").textContent = slips.length + 1;
     $("showName").textContent = name.value || "-";
-
     $("lastPayout").textContent = Number(lastResult.payout || 0).toLocaleString();
     const pf = Number(lastResult.profit || 0);
     $("lastProfit").textContent = pf.toLocaleString();
     $("lastProfit").className = pf >= 0 ? "profit" : "loss";
-
     renderLeft();
     renderSaved();
   }
@@ -643,8 +551,8 @@ button{cursor:pointer}
 </html>
 '''
 
-html_path = Path("/mnt/data/lotto_fresh_complete.html")
-code_path = Path("/mnt/data/lotto_fresh_complete_code.txt")
+html_path = Path("/mnt/data/lotto_fixed_price_correct.html")
+code_path = Path("/mnt/data/lotto_fixed_price_correct_code.txt")
 html_path.write_text(html, encoding="utf-8")
 code_path.write_text(html, encoding="utf-8")
 print(html_path)
