@@ -1,0 +1,356 @@
+from pathlib import Path
+
+html = r"""<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คีย์หวยตัวอย่างใช้งานได้</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Tahoma,sans-serif;background:#6b1208}
+.app{max-width:430px;margin:auto;min-height:100vh;background:#fff;display:flex}
+.left{width:125px;background:#20252d;color:#fff;padding:8px;overflow:auto}
+.left h2{color:#ff8a22;font-size:21px;border-bottom:2px dashed #ff8a22;padding-bottom:8px;margin:8px 0}
+.badge{background:#fff;color:#111;border-radius:10px;padding:7px;text-align:center;font-weight:bold;margin:12px auto;width:85px}
+.group{margin:16px 0}
+.group-title{background:#1679f2;display:inline-block;padding:7px 10px;border-radius:7px;font-weight:bold;font-size:14px}
+.bet-row{display:grid;grid-template-columns:22px 1fr 22px;align-items:center;margin:8px 0;font-size:22px}
+.bet-row button{background:none;border:0;color:white;font-size:28px}
+.main{flex:1;padding:10px}
+input{width:100%;padding:11px;border:2px solid #ddd;border-radius:8px;font-size:17px;text-align:center}
+.name{border-color:#c91f2e;font-weight:bold;margin-bottom:8px}
+.topbtn{width:100%;padding:13px;border:0;border-radius:9px;background:#d92736;color:#fff8d9;font-size:21px;font-weight:bold;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.type{border:0;border-radius:8px;min-height:50px;color:white;font-size:17px;font-weight:bold;box-shadow:0 5px 0 rgba(0,0,0,.25);display:flex;justify-content:space-between;align-items:center;overflow:hidden}
+.type span{background:#fff;color:inherit;align-self:stretch;display:flex;align-items:center;padding:0 9px}
+.type:active{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.type.active{outline:3px solid #ffcf33}
+.red{background:#df3145}.blue{background:#1379f2}
+.panel{border:2px solid #ddd;background:#fafafa;margin-top:12px;padding:10px;text-align:center}
+.chips{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.chip{background:#1679f2;color:#fff;border-radius:7px;padding:6px 9px;font-weight:bold}
+.digits{display:flex;gap:10px;justify-content:center;margin:24px 0}
+.digit{width:48px;height:55px;border:2px solid #df3145;background:white;font-size:28px;font-weight:bold;display:flex;align-items:center;justify-content:center}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.keypad button,.action{padding:13px;border-radius:8px;font-size:18px;font-weight:bold}
+.keypad button{border:2px solid #d52a38;background:white;color:#d52a38}
+.dark{background:#20252d!important;color:#fff!important;border-color:#20252d!important}
+.action{width:100%;border:0;background:#df3145;color:white;margin-top:9px}
+.green{background:#168b50!important}
+.summary{background:#20252d;color:#fff;border-radius:8px;padding:10px;margin-top:10px;line-height:1.7}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:15px}
+.modal.show{display:flex}
+.box{background:#fff;border-radius:10px;width:100%;max-width:370px;overflow:hidden}
+.box-head{background:#df3145;color:white;padding:13px;font-size:22px;font-weight:bold;display:flex;justify-content:space-between}
+.box-head button{background:none;border:0;color:#fff;font-size:30px}
+.box-body{padding:14px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.quick{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px}
+.quick button{padding:10px;border:2px solid #df3145;background:white;color:#df3145;border-radius:8px;font-weight:bold}
+.small{font-size:12px;color:#777;margin-top:8px;text-align:center}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="left">
+    <h2>รายการแทง</h2>
+    <div class="badge"><span id="count">0</span> รายการ</div>
+    <div id="leftList"></div>
+  </aside>
+
+  <main class="main">
+    <input id="slipName" class="name" placeholder="ใส่ชื่อโพย">
+    <button class="topbtn" onclick="showSlips()">ดูโพยที่ส่งแล้ว</button>
+
+    <div class="grid">
+      <button class="type red" data-type="3ตัวบน" data-pay="450" data-digits="3">3ตัวบน <span>450</span></button>
+      <button class="type red" data-type="3ตัวโต๊ด" data-pay="100" data-digits="3">3ตัวโต๊ด <span>100</span></button>
+      <button class="type blue" data-type="2ตัวบน" data-pay="70" data-digits="2">2ตัวบน <span>70</span></button>
+      <button class="type blue" data-type="2ตัวล่าง" data-pay="70" data-digits="2">2ตัวล่าง <span>70</span></button>
+      <button class="type red" data-type="6กลับ" data-pay="100" data-digits="3">6กลับ <span>🔀</span></button>
+      <button class="type blue" data-type="2ตัวกลับ" data-pay="70" data-digits="2">2ตัวกลับ <span>🔀</span></button>
+    </div>
+
+    <section class="panel">
+      <h3>รายการที่เลือก</h3>
+      <div id="chips" class="chips"><span class="chip">ยังไม่ได้เลือก</span></div>
+      <div id="digits" class="digits"></div>
+
+      <div class="keypad">
+        <button data-num="1">1</button><button data-num="2">2</button><button data-num="3">3</button>
+        <button data-num="4">4</button><button data-num="5">5</button><button data-num="6">6</button>
+        <button data-num="7">7</button><button data-num="8">8</button><button data-num="9">9</button>
+        <button onclick="randomNum()">สุ่ม</button><button data-num="0">0</button><button class="dark" onclick="backspace()">⌫</button>
+      </div>
+
+      <button class="action" onclick="openPrice()">ใส่ราคา</button>
+      <button class="action green" onclick="openCheck()">ตรวจผล/กำไร</button>
+    </section>
+
+    <div class="summary">
+      ยอดขายโพยนี้: <span id="sale">0</span> บาท<br>
+      รวมยอดขายทุกโพย: <span id="allSale">0</span> บาท<br>
+      ยอดจ่ายล่าสุด: <span id="payout">0</span> บาท<br>
+      กำไร/ขาดทุนล่าสุด: <span id="profit">0</span> บาท
+    </div>
+
+    <button class="action green" onclick="sendSlip()">ส่งโพย</button>
+    <button class="action" onclick="clearCurrent()">ล้างโพยนี้</button>
+    <button class="action dark" onclick="clearAll()">ล้างโพยทั้งหมด</button>
+  </main>
+</div>
+
+<div class="modal" id="priceModal">
+  <div class="box">
+    <div class="box-head">ใส่ราคา <button onclick="closeModal('priceModal')">×</button></div>
+    <div class="box-body">
+      <h3 style="text-align:center">เลข <span id="priceNumber"></span></h3>
+      <div class="row">
+        <input id="topAmount" type="number" placeholder="ยอดบน">
+        <input id="bottomAmount" type="number" placeholder="ยอดล่าง">
+      </div>
+      <div class="quick">
+        <button onclick="setAmt(5)">5</button><button onclick="setAmt(10)">10</button><button onclick="setAmt(20)">20</button><button onclick="setAmt(50)">50</button><button onclick="setAmt(100)">100</button>
+      </div>
+      <div class="small">แตะช่องยอดบน/ล่างก่อน แล้วกดจำนวน</div>
+      <button class="action green" onclick="addBet()">ใส่ยอดแทง</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="checkModal">
+  <div class="box">
+    <div class="box-head">ตรวจผล <button onclick="closeModal('checkModal')">×</button></div>
+    <div class="box-body">
+      <div class="row">
+        <input id="result3" maxlength="3" placeholder="3 ตัวบน">
+        <input id="result2" maxlength="2" placeholder="2 ตัวล่าง">
+      </div>
+      <button class="action green" onclick="checkResult()">ตรวจผล</button>
+      <div id="checkText" class="summary"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="slipModal">
+  <div class="box">
+    <div class="box-head">โพยที่ส่งแล้ว <button onclick="closeModal('slipModal')">×</button></div>
+    <div class="box-body" id="slipList"></div>
+  </div>
+</div>
+
+<script>
+let selected = [];
+let number = "";
+let focusSide = "top";
+let bets = JSON.parse(localStorage.getItem("demo_bets") || "[]");
+let slips = JSON.parse(localStorage.getItem("demo_slips") || "[]");
+
+const $ = id => document.getElementById(id);
+
+document.querySelectorAll(".type").forEach(btn=>{
+  btn.onclick = ()=>{
+    const item = {type:btn.dataset.type, pay:Number(btn.dataset.pay), digits:Number(btn.dataset.digits)};
+    const i = selected.findIndex(x=>x.type===item.type);
+    if(i>=0){ selected.splice(i,1); btn.classList.remove("active"); }
+    else{ selected.push(item); btn.classList.add("active"); }
+    number = "";
+    render();
+  }
+});
+
+document.querySelectorAll("[data-num]").forEach(btn=>{
+  btn.onclick = ()=>{
+    if(!selected.length) return alert("เลือกเมนูก่อน");
+    if(number.length < maxDigits()){ number += btn.dataset.num; renderDigits(); }
+  }
+});
+
+$("topAmount").onfocus = ()=>focusSide="top";
+$("bottomAmount").onfocus = ()=>focusSide="bottom";
+
+function maxDigits(){
+  if(selected.some(x=>x.digits===3)) return 3;
+  if(selected.some(x=>x.digits===2)) return 2;
+  return 1;
+}
+function minDigits(){
+  if(!selected.length) return 0;
+  return Math.min(...selected.map(x=>x.digits));
+}
+function backspace(){ number = number.slice(0,-1); renderDigits(); }
+function randomNum(){
+  if(!selected.length) return alert("เลือกเมนูก่อน");
+  number = Array.from({length:maxDigits()},()=>Math.floor(Math.random()*10)).join("");
+  renderDigits();
+}
+function setAmt(v){
+  if(focusSide==="bottom") $("bottomAmount").value = v;
+  else $("topAmount").value = v;
+}
+function openPrice(){
+  if(!selected.length) return alert("เลือกเมนูก่อน");
+  if(number.length < minDigits()) return alert("กดเลขให้ครบก่อน");
+  $("priceNumber").innerText = number;
+  $("topAmount").value = "";
+  $("bottomAmount").value = "";
+  $("priceModal").classList.add("show");
+}
+function openCheck(){ $("checkModal").classList.add("show"); }
+function closeModal(id){ $(id).classList.remove("show"); }
+
+function perms(str){
+  if(str.length<=1) return [str];
+  let out=[];
+  for(let i=0;i<str.length;i++){
+    perms(str.slice(0,i)+str.slice(i+1)).forEach(p=>out.push(str[i]+p));
+  }
+  return [...new Set(out)];
+}
+function addOrMerge(type,pay,num,amount){
+  const old = bets.find(b=>b.type===type && b.number===num && b.pay===pay);
+  if(old) old.amount += amount;
+  else bets.push({type,pay,number:num,amount,payout:0,win:false});
+}
+function addBet(){
+  const top = Number($("topAmount").value || 0);
+  const bottom = Number($("bottomAmount").value || 0);
+  if(top<=0 && bottom<=0) return alert("ใส่ยอดก่อน");
+
+  selected.forEach(sel=>{
+    const n = sel.digits===2 ? number.slice(-2) : number.slice(0,3);
+
+    if(sel.type==="2ตัวบน" && top>0) addOrMerge("สองตัวบน",70,n,top);
+    if(sel.type==="2ตัวล่าง" && bottom>0) addOrMerge("สองตัวล่าง",70,n,bottom);
+
+    if(sel.type==="2ตัวกลับ"){
+      perms(n).forEach(x=>{
+        if(top>0) addOrMerge("สองตัวบน",70,x,top);
+        if(bottom>0) addOrMerge("สองตัวล่าง",70,x,bottom);
+      });
+    }
+
+    if(sel.type==="3ตัวบน" && top>0) addOrMerge("สามตัวบน",450,n,top);
+    if(sel.type==="3ตัวโต๊ด" && top>0) addOrMerge("สามตัวโต๊ด",100,n,top);
+
+    if(sel.type==="6กลับ"){
+      perms(n).forEach(x=>{
+        if(top>0) addOrMerge("หกกลับบน",100,x,top);
+        if(bottom>0) addOrMerge("หกกลับล่าง",100,x,bottom);
+      });
+    }
+  });
+
+  number = "";
+  save();
+  closeModal("priceModal");
+}
+function checkResult(){
+  const r3 = $("result3").value.trim();
+  const r2bottom = $("result2").value.trim();
+  const r2top = r3.slice(-2);
+
+  let sale=0, payout=0;
+  let html = "";
+
+  bets.forEach(b=>{
+    sale += b.amount;
+    let win=false;
+
+    if(b.type==="สามตัวบน" && b.number===r3) win=true;
+    if(b.type==="สามตัวโต๊ด" && perms(r3).includes(b.number)) win=true;
+    if(b.type==="สองตัวบน" && b.number===r2top) win=true;
+    if(b.type==="สองตัวล่าง" && b.number===r2bottom) win=true;
+    if(b.type==="หกกลับบน" && b.number===r3) win=true;
+    if(b.type==="หกกลับล่าง" && b.number===r2bottom) win=true;
+
+    b.win = win;
+    b.payout = win ? b.amount * b.pay : 0;
+    payout += b.payout;
+
+    html += `${b.type} ${b.number} แทง ${b.amount} ${win ? "ถูก จ่าย "+b.payout : "ไม่ถูก"}<br>`;
+  });
+
+  const profit = sale - payout;
+  $("payout").innerText = payout.toLocaleString();
+  $("profit").innerText = profit.toLocaleString();
+  $("checkText").innerHTML = `ยอดขาย ${sale.toLocaleString()}<br>ยอดจ่าย ${payout.toLocaleString()}<br>กำไร/ขาดทุน ${profit.toLocaleString()}<hr>${html}`;
+  save();
+}
+function sendSlip(){
+  if(!bets.length) return alert("ยังไม่มีรายการ");
+  const no = slips.length + 1;
+  const name = $("slipName").value || "โพยที่ " + no;
+  const total = bets.reduce((s,b)=>s+b.amount,0);
+  slips.push({no,name,total,date:new Date().toLocaleString("th-TH"),items:JSON.parse(JSON.stringify(bets))});
+  bets = [];
+  save();
+  alert("ส่งโพยที่ "+no+" แล้ว");
+}
+function showSlips(){
+  $("slipList").innerHTML = slips.length ? slips.map(s=>`
+    <div style="border-bottom:1px solid #ddd;padding:8px">
+      <b>โพยที่ ${s.no}</b> ${s.name}<br>
+      ${s.date}<br>
+      ${s.items.length} รายการ / ${s.total.toLocaleString()} บาท
+    </div>`).join("") : "ยังไม่มีโพย";
+  $("slipModal").classList.add("show");
+}
+function delGroup(type,num){
+  bets = bets.filter(b=>!(b.type===type && b.number===num));
+  save();
+}
+function clearCurrent(){
+  if(confirm("ล้างโพยนี้?")){ bets=[]; save(); }
+}
+function clearAll(){
+  if(confirm("ล้างโพยทั้งหมด ทั้งที่ส่งแล้วด้วย?")){
+    bets=[]; slips=[];
+    save();
+  }
+}
+function save(){
+  localStorage.setItem("demo_bets",JSON.stringify(bets));
+  localStorage.setItem("demo_slips",JSON.stringify(slips));
+  render();
+}
+function renderDigits(){
+  const len = selected.length ? maxDigits() : 2;
+  $("digits").innerHTML = Array.from({length:len},(_,i)=>`<div class="digit">${number[i]||""}</div>`).join("");
+}
+function render(){
+  $("chips").innerHTML = selected.length ? selected.map(x=>`<span class="chip">${x.type}</span>`).join("") : `<span class="chip">ยังไม่ได้เลือก</span>`;
+  renderDigits();
+
+  const groups = {};
+  bets.forEach(b=>{ (groups[b.type] ||= []).push(b); });
+
+  $("leftList").innerHTML = Object.keys(groups).map(type=>`
+    <div class="group">
+      <div class="group-title">${type}</div>
+      ${groups[type].map((b,i)=>`
+        <div class="bet-row">
+          <div>${i+1}.</div>
+          <div>${b.number}</div>
+          <button onclick="delGroup('${b.type}','${b.number}')">×</button>
+        </div>`).join("")}
+    </div>`).join("") || `<div style="color:#ddd;font-size:12px">ยังไม่มีรายการ</div>`;
+
+  const sale = bets.reduce((s,b)=>s+b.amount,0);
+  const allSale = slips.reduce((s,sl)=>s+sl.total,0) + sale;
+  $("count").innerText = bets.length;
+  $("sale").innerText = sale.toLocaleString();
+  $("allSale").innerText = allSale.toLocaleString();
+}
+render();
+</script>
+</body>
+</html>"""
+
+html_path = "/mnt/data/lotto_demo_working.html"
+code_path = "/mnt/data/lotto_demo_working_code.txt"
+Path(html_path).write_text(html, encoding="utf-8")
+Path(code_path).write_text(html, encoding="utf-8")
+print(html_path)
+print(code_path)
